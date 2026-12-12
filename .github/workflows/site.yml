@@ -70,9 +70,24 @@ jobs:
             *) echo "::error::Set FTP_DEPLOY_DIR to the site folder relative to the FTP account"; missing=1 ;;
           esac
           exit ${missing:-0}
+      - name: Bind the cPanel TLS name to the configured FTP endpoint on this runner
+        env:
+          FTP_HOST: ${{ secrets.FTP_SERVER }}
+        run: |
+          python3 - <<'PY' | sudo tee -a /etc/hosts >/dev/null
+          import os, socket
+          host = os.environ['FTP_HOST'].strip().lower()
+          if host != 'ftp.rajeshb.in':
+              raise SystemExit('Review the cPanel TLS name before changing FTP hosts')
+          ip = socket.gethostbyname(host)
+          if ip != '103.14.120.121':
+              raise SystemExit('FTP address changed. Verify the new hosting endpoint.')
+          print(f'{ip} ns3-999.333servers.com')
+          PY
+          test "$(getent ahostsv4 ns3-999.333servers.com | awk 'NR==1 {print $1}')" = 103.14.120.121
       - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
-          server: ${{ secrets.FTP_SERVER }}
+          server: ns3-999.333servers.com
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
