@@ -1,7 +1,5 @@
 const shared = process.env.SHARED_HOST === '1'
-const basePath = shared ? '/primebhumeproperties.com' : ''
 module.exports = {
-  basePath,
-  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  env: { NEXT_PUBLIC_ENQUIRY_URL: shared ? '/enquiry.php' : '/api/enquiry' },
   ...(shared ? { output: 'export', trailingSlash: true } : {})
 }

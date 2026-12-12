@@ -9,8 +9,9 @@ execFileSync(process.execPath,[require.resolve('next/dist/bin/next'),'build','--
   cwd:dir, stdio:'inherit', env:{...process.env,SHARED_HOST:'1'}
 })
 const html = fs.readFileSync(dir+'/out/index.html','utf8')
+if (html.includes('/primebhumeproperties.com/')) throw Error('Unexpected subdirectory')
 for (const path of ['_next/', '0.jpg', '6.jpg']) {
-  if (!html.includes('/primebhumeproperties.com/'+path)) throw Error('Missing asset '+path)
+  if (!html.includes('/'+path)) throw Error('Missing asset '+path)
 }
 fs.copyFileSync('hosting/enquiry.php',dir+'/out/enquiry.php')
 // Allow only the generated inline Next.js scripts under the portfolio's Apache CSP.

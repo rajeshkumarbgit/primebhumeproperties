@@ -3,7 +3,6 @@ import {useRef,useState} from 'react'
 import {MapPin,Building2,Wallet,Search,ArrowUpRight,ChevronLeft,ChevronRight,Heart,X,MessageCircle,Phone,Menu} from 'lucide-react'
 import listings from './listings'
 
-const base=process.env.NEXT_PUBLIC_BASE_PATH || ''
 const number=process.env.NEXT_PUBLIC_WHATSAPP
 const fields=[
  [MapPin,'Location','All locations',...listings.map(p=>p.location)],
@@ -21,7 +20,7 @@ export default function Home(){
  const form=e.currentTarget
  setStatus('Saving…')
  try{
- const res=await fetch(base ? base+'/enquiry.php' : '/api/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
+ const res=await fetch(process.env.NEXT_PUBLIC_ENQUIRY_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))})
  if(res.status!==201)throw Error()
  form.reset();setProject('General enquiry');setStatus('Thank you. Your enquiry has been recorded.')
  }catch{setStatus('Could not save your enquiry. Please try again.')}
@@ -34,7 +33,7 @@ export default function Home(){
  <button className="toggle" aria-label="Toggle menu" onClick={()=>setMenu(!menu)}><Menu/></button>
  </div></header>
  <section className="hero">
- <div className="rail" ref={rail} onScroll={e=>setSlide(Math.round(e.target.scrollLeft/e.target.clientWidth))}>{[0,3,6].map(i=><img key={i} src={base+'/'+i+'.jpg'} alt="Illustrative residential property"/>)}</div>
+ <div className="rail" ref={rail} onScroll={e=>setSlide(Math.round(e.target.scrollLeft/e.target.clientWidth))}>{[0,3,6].map(i=><img key={i} src={'/'+i+'.jpg'} alt="Illustrative residential property"/>)}</div>
  <div className="wrap copy">
  <strong>PRIME BHUME PROPERTIES</strong>
  <h1>Find your home in<br/><i>Coimbatore.</i></h1>
@@ -49,7 +48,7 @@ export default function Home(){
  {(only||filters.some(Boolean))&&<button onClick={()=>{setFilters([0,0,0]);setOnly(false)}}>Show all properties</button>}
  {!visible.length&&<p>No properties here yet. Try another filter or save a home with the heart.</p>}
  <div className="grid">{visible.map(p=><article key={p.name}>
- <button className="card" onClick={()=>{setDetail(p);dialog.current.showModal()}}><img src={base+p.img} alt="Illustrative stock photo"/><b>{p.type}</b><div><h3>{p.name}</h3><span><MapPin/>{p.location}</span><div className="row"><em>{p.price}</em>{p.bhk} BHK <ArrowUpRight/></div></div></button>
+ <button className="card" onClick={()=>{setDetail(p);dialog.current.showModal()}}><img src={p.img} alt="Illustrative stock photo"/><b>{p.type}</b><div><h3>{p.name}</h3><span><MapPin/>{p.location}</span><div className="row"><em>{p.price}</em>{p.bhk} BHK <ArrowUpRight/></div></div></button>
  <button className="heart" aria-label={'Save '+p.name} aria-pressed={saved.includes(p)} onClick={()=>setSaved(saved.includes(p)?saved.filter(x=>x!==p):[...saved,p])}><Heart fill={saved.includes(p)?'currentColor':'none'}/></button>
  </article>)}</div>
  <p className="note">Photos are illustrative. Budget filters use starting prices. Confirm current rates and availability with the developer.</p>
@@ -59,7 +58,7 @@ export default function Home(){
  </section>
  <form onSubmit={send} onChange={()=>setStatus('')}><h2>Contact us</h2><input required name="name" placeholder="Your name" aria-label="Your name" maxLength={100}/><input required type="tel" name="phone" placeholder="10-digit mobile number" aria-label="Indian mobile number" pattern="([+]91)?[6-9][0-9]{9}"/><select name="project" aria-label="Property" value={project} onChange={e=>setProject(e.target.value)}>{['General enquiry',...listings.map(p=>p.name)].map(n=><option key={n}>{n}</option>)}</select><textarea name="message" aria-label="Message" placeholder="What are you looking for?" maxLength={1000}/><button className="btn" disabled={status==='Saving…'}>Send enquiry <ArrowUpRight/></button><p role="status">{status}</p></form></div></footer>
  <dialog ref={dialog} aria-label="Property details">{detail&&<>
- <button className="heart" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button><img src={base+detail.img} alt="Illustrative stock photo"/><section><small>Illustrative photo · {detail.status}</small><h2>{detail.name}</h2>
+ <button className="heart" aria-label="Close" onClick={()=>dialog.current.close()}><X/></button><img src={detail.img} alt="Illustrative stock photo"/><section><small>Illustrative photo · {detail.status}</small><h2>{detail.name}</h2>
  <p>{detail.location} · {detail.bhk} BHK {detail.type}</p><em>{detail.price}</em><p>{detail.size}</p>
  <p>Developer · {detail.developer}</p><a href={'tel:'+detail.phone}><Phone/> {detail.phone}</a> · <a href={detail.url} target="_blank" rel="noreferrer">Source & project photos ↗</a>
  <p><a className="btn" href="#contact" onClick={()=>{setProject(detail.name);setStatus('');dialog.current.close()}}>Enquire with Prime Bhume <ArrowUpRight/></a></p></section></>}</dialog>

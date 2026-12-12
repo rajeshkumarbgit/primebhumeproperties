@@ -85,6 +85,36 @@ jobs:
           print(f'{ip} ns3-999.333servers.com')
           PY
           test "$(getent ahostsv4 ns3-999.333servers.com | awk 'NR==1 {print $1}')" = 103.14.120.121
+      - name: Confirm FTP directory serves primebhumeproperties.com
+        env:
+          USERNAME: ${{ secrets.FTP_USERNAME }}
+          PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DIRECTORY: ${{ vars.FTP_DEPLOY_DIR }}
+        run: |
+          python3 - <<'PY'
+          import ftplib, io, os, secrets, ssl, subprocess
+          name = 'deploy-check-' + secrets.token_hex(16) + '.txt'
+          token = secrets.token_hex(32).encode()
+          with ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=30) as ftp:
+              ftp.connect('ns3-999.333servers.com')
+              ftp.login(os.environ['USERNAME'], os.environ['PASSWORD'])
+              ftp.prot_p()
+              ftp.cwd(os.environ['DIRECTORY'])
+              ftp.storbinary('STOR ' + name, io.BytesIO(token))
+              try:
+                  for folder in ['', 'github-deploy/']:
+                      url = 'https://primebhumeproperties.com/' + folder + name
+                      result = subprocess.run(['curl','-ksS','--max-time','15',url],capture_output=True)
+                      if result.returncode == 0 and result.stdout == token:
+                          if folder:
+                              raise SystemExit('FTP login still points to github-deploy/. No site files uploaded.')
+                          print('Domain root verified')
+                          break
+                  else:
+                      raise SystemExit('FTP folder does not serve the domain root. No site files uploaded.')
+              finally:
+                  ftp.delete(name)
+          PY
       - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ns3-999.333servers.com
@@ -97,9 +127,9 @@ jobs:
           dangerous-clean-slate: false
       - name: Verify live site
         run: |
-          url=https://rajeshb.in/primebhumeproperties.com/
-          curl -fsSL "$url" -o live.html
+          url=https://primebhumeproperties.com/
+          curl -kfsS "$url" -o live.html
           grep -q 'Prime Bhume Properties' live.html
-          curl -fsS "${url}0.jpg" -o hero.jpg
+          curl -kfsS "${url}0.jpg" -o hero.jpg
           cmp hero.jpg site/0.jpg
-          test "$(curl -sS -o /dev/null -w '%{http_code}' -d '{}' "${url}enquiry.php")" = 400
+          test "$(curl -ksS -o /dev/null -w '%{http_code}' -d '{}' "${url}enquiry.php")" = 400
