@@ -1,4 +1,4 @@
-﻿# Prime Bhume Properties
+# Prime Bhume Properties
 
 Run npm ci and npm run dev. For production run npm run build then npm start.
 
@@ -20,5 +20,5 @@ https://images.unsplash.com/photo-1460317442991-0ec209397118
 https://images.unsplash.com/photo-1600585154340-be6161a56a0c
 
 ## Shared hosting
-Develop on dev and open a pull request into master. GitHub Actions tests both builds and publishes master via FTPS. Set FTP_SERVER, FTP_USERNAME and FTP_PASSWORD in the production environment or repository secrets. FTP_SERVER_DIR is the rajeshb.in document root relative to the FTP login, including a trailing slash (default ./public_html/). The workflow appends primebhumeproperties.com/ automatically. Set NEXT_PUBLIC_WHATSAPP as a repository variable.
+Develop on dev and open a pull request into master. GitHub Actions tests both builds and publishes master via FTPS. Set FTP_SERVER, FTP_USERNAME and FTP_PASSWORD in the production environment or repository secrets. Set the FTP_DEPLOY_DIR variable to the exact destination relative to the login. Use ./ only for an account restricted to the site folder, ./primebhumeproperties.com/ for a login rooted at public_html, or ./public_html/primebhumeproperties.com/ for a home-directory login. The FTP server must support explicit FTPS with a trusted certificate. Set NEXT_PUBLIC_WHATSAPP as a repository variable.
 Run node shared.cjs to build a standalone upload under .shared/. PHP 8 with write access to the parent of the document root is required. Shared-host enquiries are saved in .primebhume-private/enquiries.jsonl there. The Node API is for local or Node hosting only.
