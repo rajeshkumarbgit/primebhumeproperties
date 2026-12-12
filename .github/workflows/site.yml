@@ -1,0 +1,71 @@
+name: CI and production
+on:
+  push:
+    branches: [dev, master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: php -l hosting/enquiry.php
+      - run: npm run build
+      - id: export
+        run: node shared.cjs
+        env:
+          NEXT_PUBLIC_WHATSAPP: ${{ vars.NEXT_PUBLIC_WHATSAPP }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: ${{ steps.export.outputs.folder }}
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - name: Check hosting configuration
+        env:
+          SERVER: ${{ secrets.FTP_SERVER }}
+          USERNAME: ${{ secrets.FTP_USERNAME }}
+          PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          for key in SERVER USERNAME PASSWORD; do
+            if [ -z "${!key}" ]; then echo "::error::Missing FTP_$key"; missing=1; fi
+          done
+          exit ${missing:-0}
+      - uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: ./site/
+          server-dir: ${{ vars.FTP_SERVER_DIR || './public_html/' }}primebhumeproperties.com/
+      - name: Verify live site
+        run: |
+          url=https://rajeshb.in/primebhumeproperties.com/
+          curl -fsSL "$url" -o live.html
+          grep -q 'Prime Bhume Properties' live.html
+          curl -fsS "${url}0.jpg" -o hero.jpg
+          cmp hero.jpg site/0.jpg
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -d '{}' "${url}enquiry.php")" = 400
