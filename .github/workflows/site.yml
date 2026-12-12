@@ -20,6 +20,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: php -l hosting/enquiry.php
+      - name: Test shared-host enquiry API
+        run: |
+          mkdir -p "$RUNNER_TEMP/test/www"
+          cp hosting/enquiry.php "$RUNNER_TEMP/test/www/"
+          php -S 127.0.0.1:8089 -t "$RUNNER_TEMP/test/www" &
+          trap 'kill $!' EXIT
+          url=http://127.0.0.1:8089/enquiry.php
+          sleep 1
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -d '{}' "$url")" = 400
+          body='{"name":"CI","phone":"9000000000","project":"Test","message":"Test"}'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -d "$body" "$url")" = 201
+          test -s "$RUNNER_TEMP/test/.primebhume-private/enquiries.jsonl"
       - run: npm run build
       - id: export
         run: node shared.cjs
